@@ -53,18 +53,20 @@ export function createWorld(): World {
   for(const p of trees){const b=physics.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(p.x,2,p.z));physics.createCollider(RAPIER.ColliderDesc.cylinder(2,.34),b)}
   const binMaterial=mat(0x56665b,.6,.3),signMaterial=mat(0x547d85);for(const x of [-1,1]) for(const z of [-1,1]) {box(x*22,1,z*22,1.6,1.5,1.2,binMaterial,true);box(x*26,1.8,z*17,.12,3.2,.12,dark);box(x*26,3,z*17,1.2,.8,.12,signMaterial);}
   // Street furniture uses a small set of instanced geometries and shared materials.
-  const bins:{x:number,y:number,z:number,sx:number,sy:number,sz:number}[]=[],benches:typeof bins=[],hydrants:typeof bins=[],signs:typeof bins=[],posts:typeof bins=[],rails:typeof bins=[],manholes:typeof bins=[],arrows:typeof bins=[];
+  const bins:{x:number,y:number,z:number,sx:number,sy:number,sz:number}[]=[],benches:typeof bins=[],hydrants:typeof bins=[],signs:typeof bins=[],posts:typeof bins=[],rails:typeof bins=[],manholes:typeof bins=[];
   for(let n=-72;n<=72;n+=24)for(const side of [-1,1]){
     bins.push({x:side*21,y:.7,z:n,sx:.7,sy:1,sz:.7});benches.push({x:side*22,y:.7,z:n+6,sx:2.1,sy:.16,sz:.8});
     hydrants.push({x:side*14.5,y:.6,z:n+10,sx:.5,sy:1,sz:.5});
     posts.push({x:n+4,y:1.4,z:side*14,sx:.12,sy:2.8,sz:.12});signs.push({x:n+4,y:2.4,z:side*14,sx:.9,sy:.7,sz:.09});
     rails.push({x:side*12.4,y:.65,z:n+14,sx:.12,sy:1.3,sz:3});
-    manholes.push({x:side*5,y:.035,z:n,sx:1,sy:.04,sz:1});arrows.push({x:side*5,y:.04,z:n+4,sx:.9,sy:.04,sz:2});
+    manholes.push({x:side*5,y:.035,z:n,sx:1,sy:.04,sz:1});
   }
+  // Keep furniture and its footprint at least three metres from the default spawn.
+  for(const parts of [bins,benches,hydrants,signs,posts,rails])for(let i=parts.length-1;i>=0;i--){const p=parts[i];const dx=Math.max(0,Math.abs(p.x-6)-p.sx/2),dz=Math.max(0,Math.abs(p.z-8)-p.sz/2);if(dx*dx+dz*dz<9)parts.splice(i,1)}
   inst(new THREE.BoxGeometry(1,1,1),mat(0x5a6d64,.75,.3),bins);inst(new THREE.BoxGeometry(1,1,1),mat(0x87674d),benches);
   inst(new THREE.CylinderGeometry(.5,.5,1,8),mat(0xb44c38,.6,.4),hydrants);inst(new THREE.BoxGeometry(1,1,1),dark,posts);const signMesh=inst(new THREE.BoxGeometry(1,1,1),mat(0xffffff,.6,.2),signs);const signColor=new THREE.Color();for(let i=0;i<signs.length;i++)signMesh.setColorAt(i,signColor.setHex([0x5e8790,0xc75e4c,0xd6c68c,0x84a181][i%4]));
-  inst(new THREE.BoxGeometry(1,1,1),dark,rails);inst(new THREE.CylinderGeometry(.5,.5,1,12),mat(0x252e2e,.7,.5),manholes);inst(new THREE.ConeGeometry(.5,1,3),white,arrows);
+  inst(new THREE.BoxGeometry(1,1,1),dark,rails);inst(new THREE.CylinderGeometry(.5,.5,1,12),mat(0x252e2e,.7,.5),manholes);
   for(const group of boxGroups){const geometry=new THREE.BoxGeometry(1,1,1);if(group.atlasIndex>=0){const uv=geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)+group.atlasIndex%4)/4,(uv.getY(i)+Math.floor(group.atlasIndex/4))/2);uv.needsUpdate=true}const mesh=inst(geometry,group.material,group.parts);mesh.castShadow=group.cast;}
-  const aoCanvas=document.createElement('canvas');aoCanvas.width=64;aoCanvas.height=64;const aoCtx=aoCanvas.getContext('2d')!;const aoGrad=aoCtx.createRadialGradient(32,32,0,32,32,31);aoGrad.addColorStop(0,'rgba(20,25,22,.5)');aoGrad.addColorStop(1,'rgba(20,25,22,0)');aoCtx.fillStyle=aoGrad;aoCtx.fillRect(0,0,64,64);const aoMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(aoCanvas),transparent:true,depthWrite:false,opacity:.42,side:THREE.DoubleSide});const ao=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),aoMat,trees.length+buildings.length);const dummy=new THREE.Object3D();let index=0;for(const tree of trees){dummy.position.set(tree.x,.255,tree.z);dummy.rotation.x=-Math.PI/2;dummy.scale.set(5,5,1);dummy.updateMatrix();ao.setMatrixAt(index++,dummy.matrix)}for(const [x,z,sx,,sz] of buildings){dummy.position.set(x,.25,z);dummy.rotation.x=-Math.PI/2;dummy.scale.set(sx+5,sz+5,1);dummy.updateMatrix();ao.setMatrixAt(index++,dummy.matrix)}ao.frustumCulled=false;scene.add(ao);
+  const aoCanvas=document.createElement('canvas');aoCanvas.width=64;aoCanvas.height=64;const aoCtx=aoCanvas.getContext('2d')!;const aoGrad=aoCtx.createRadialGradient(32,32,0,32,32,31);aoGrad.addColorStop(0,'rgba(20,25,22,.5)');aoGrad.addColorStop(1,'rgba(20,25,22,0)');aoCtx.fillStyle=aoGrad;aoCtx.fillRect(0,0,64,64);const aoMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(aoCanvas),transparent:true,depthWrite:false,opacity:.42,side:THREE.DoubleSide});const ao=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),aoMat,trees.length);const dummy=new THREE.Object3D();let index=0;for(const tree of trees){dummy.position.set(tree.x,.255,tree.z);dummy.rotation.x=-Math.PI/2;dummy.scale.set(2,2,1);dummy.updateMatrix();ao.setMatrixAt(index++,dummy.matrix)}ao.frustumCulled=false;scene.add(ao);
   return {scene,physics,sun,ambient,lamps,glow,windows:windowsMat,ao};
 }
