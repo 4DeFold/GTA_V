@@ -21,7 +21,7 @@ export class Missions {
   cancel(){if(this.active<0)return;this.active=-1;this.marker.visible=false;this.board.hidden=true;document.getElementById('mission-select')!.hidden=false;this.notify('МИССИЯ ОТМЕНЕНА')}
   collision(){if(this.active!==2||this.hitCooldown>0)return;this.hits++;this.hitCooldown=1;this.updateHud(true);if(this.hits>=3)this.end(false)}
   update(dt:number,driving:boolean,carX:number,carZ:number){
-    if(this.toastTimer>0){this.toastTimer-=dt;if(this.toastTimer<=0){this.toast.classList.remove('show');this.toast.hidden=true}}
+    if(this.toastTimer>0){this.toastTimer-=dt;if(this.toastTimer<=0){this.toast.classList.remove('show')}}
     if(this.active<0)return;this.remaining-=dt;this.hitCooldown=Math.max(0,this.hitCooldown-dt);if(this.remaining<=0){this.remaining=0;this.end(false);return}if(driving&&(carX-this.goalX)**2+(carZ-this.goalZ)**2<36){this.step++;if(this.step>=routes[this.active].length){this.end(true);return}this.updateGoal()}this.updateHud();
   }
   restore(money:unknown,completed:unknown){this.money=typeof money==='number'&&Number.isSafeInteger(money)&&money>=0?money:0;this.completed=typeof completed==='number'&&Number.isInteger(completed)&&completed>=0&&completed<=7?completed:0;this.moneyLabel.textContent=this.money.toString()}
