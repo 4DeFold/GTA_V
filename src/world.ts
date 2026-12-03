@@ -26,10 +26,12 @@ export function createWorld(): World {
   // Buildings are intentionally varied but built from simple PBR forms.
   const buildings=[[-72,-69,26,25,20],[-40,-70,27,36,23],[-70,-36,23,19,23],[-37,-38,25,28,25],[38,-69,25,27,22],[70,-70,25,40,22],[39,-36,24,18,24],[70,-37,24,29,22],[-70,39,25,31,23],[-39,69,25,21,23],[-70,70,24,17,22],[39,40,25,29,23],[70,39,24,20,23],[39,70,24,19,22],[70,70,25,33,22]];
   const facades=[mat(0xb59f8d),mat(0x8d9997),mat(0xc5ad90),mat(0x9e8c82),mat(0xb0aa9b)];
+  const windows: {x:number,y:number,z:number,sx:number,sy:number,sz:number}[]=[];
   buildings.forEach(([x,z,sx,sy,sz],i)=>{box(x,sy/2+.24,z,sx,sy,sz,facades[i%facades.length],true);box(x,sy+.5,z,sx+1,.55,sz+1,dark); if(i%3===0)box(x,sy+1.2,z,sx*.55,1.5,sz*.6,facades[i%5]);
-    for(let yy=3;yy<sy-1;yy+=4.2)for(let xx=-sx/2+2;xx<sx/2-1;xx+=3.8){box(x+xx,yy,z+sz/2+.025,2.3,2.2,.08,glass);box(x+xx,yy,z-sz/2-.025,2.3,2.2,.08,glass)}
-    for(let yy=3;yy<sy-1;yy+=4.2)for(let zz=-sz/2+2;zz<sz/2-1;zz+=3.8){box(x+sx/2+.025,yy,z+zz,.08,2.2,2.3,glass);box(x-sx/2-.025,yy,z+zz,.08,2.2,2.3,glass)}
+    for(let yy=3;yy<sy-1;yy+=4.2)for(let xx=-sx/2+2;xx<sx/2-1;xx+=3.8){windows.push({x:x+xx,y:yy,z:z+sz/2+.025,sx:2.3,sy:2.2,sz:.08},{x:x+xx,y:yy,z:z-sz/2-.025,sx:2.3,sy:2.2,sz:.08})}
+    for(let yy=3;yy<sy-1;yy+=4.2)for(let zz=-sz/2+2;zz<sz/2-1;zz+=3.8){windows.push({x:x+sx/2+.025,y:yy,z:z+zz,sx:.08,sy:2.2,sz:2.3},{x:x-sx/2-.025,y:yy,z:z+zz,sx:.08,sy:2.2,sz:2.3})}
   });
+  inst(new THREE.BoxGeometry(1,1,1),glass,windows);
   const lamps:{x:number,z:number}[]=[]; for(let i=-90;i<=90;i+=22)for(const s of [-1,1]) {lamps.push({x:s*13.5,z:i});lamps.push({x:i,z:s*13.5})}
   inst(new THREE.CylinderGeometry(.12,.17,7,8),dark,lamps.map(p=>({x:p.x,y:3.7,z:p.z}))); inst(new THREE.BoxGeometry(1,1,1),dark,lamps.map(p=>({x:p.x,y:7.15,z:p.z,sx:1.5,sy:.15,sz:.3})));
   const glow=new THREE.MeshStandardMaterial({color:0xffd697,emissive:0xffa83d,emissiveIntensity:3,roughness:.4});inst(new THREE.SphereGeometry(.3,8,6),glow,lamps.map(p=>({x:p.x+.55,y:7.05,z:p.z})));
