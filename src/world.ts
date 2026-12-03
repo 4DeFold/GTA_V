@@ -25,8 +25,10 @@ export function createWorld(): World {
   for(const x of [-53,53]) for(const z of [-53,53]) {for(const dx of [-41,41])curbParts.push({x:x+dx,z,sx:.35,sz:82});for(const dz of [-41,41])curbParts.push({x,z:z+dz,sx:82,sz:.35});}
   const inst=(geo:THREE.BufferGeometry,m:THREE.Material, transforms: {x:number,y:number,z:number,sx?:number,sy?:number,sz?:number}[])=>{const mesh=new THREE.InstancedMesh(geo,m,transforms.length);const o=new THREE.Object3D();transforms.forEach((t,i)=>{o.position.set(t.x,t.y,t.z);o.scale.set(t.sx??1,t.sy??1,t.sz??1);o.updateMatrix();mesh.setMatrixAt(i,o.matrix)});mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);};
   inst(new THREE.BoxGeometry(1,1,1),curb,curbParts.map(c=>({x:c.x,y:.2,z:c.z,sx:c.sx,sy:.4,sz:c.sz})));
-  for(let i=-95;i<100;i+=12){box(0,.015,i, .18,.025,6,white);box(i,.015,0,6,.025,.18,white)}
-  for(const s of [-1,1])for(let i=-4;i<=4;i++) {box(i*1.45,.025,s*15, .75,.03,3,white);box(s*15,.025,i*1.45,3,.03,.75,white)}
+  const markings:{x:number,y:number,z:number,sx:number,sy:number,sz:number}[]=[];
+  for(let i=-95;i<100;i+=12){markings.push({x:0,y:.015,z:i,sx:.18,sy:.025,sz:6},{x:i,y:.015,z:0,sx:6,sy:.025,sz:.18})}
+  for(const side of [-1,1])for(let i=-4;i<=4;i++){markings.push({x:i*1.45,y:.025,z:side*15,sx:.75,sy:.03,sz:3},{x:side*15,y:.025,z:i*1.45,sx:3,sy:.03,sz:.75})}
+  inst(new THREE.BoxGeometry(1,1,1),white,markings);
   // Buildings are intentionally varied but built from simple PBR forms.
   const buildings=[[-72,-69,26,25,20],[-40,-70,27,36,23],[-70,-36,23,19,23],[-37,-38,25,28,25],[38,-69,25,27,22],[70,-70,25,40,22],[39,-36,24,18,24],[70,-37,24,29,22],[-70,39,25,31,23],[-39,69,25,21,23],[-70,70,24,17,22],[39,40,25,29,23],[70,39,24,20,23],[39,70,24,19,22],[70,70,25,33,22]];
   const facades=[facade,facade,facade,facade,facade];
