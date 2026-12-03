@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 export class Car {
-  body:RAPIER.RigidBody; controller:RAPIER.DynamicRayCastVehicleController; mesh=new THREE.Group();
+  body:RAPIER.RigidBody; collider:RAPIER.Collider; controller:RAPIER.DynamicRayCastVehicleController; mesh=new THREE.Group();
   constructor(world:RAPIER.World,scene:THREE.Scene){
     this.body=world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(3,1.2,0).enabledRotations(false,true,false).setLinearDamping(.15).setAngularDamping(1).setCcdEnabled(true));
-    world.createCollider(RAPIER.ColliderDesc.cuboid(1,.45,2).setMass(900).setFriction(.1),this.body);this.controller=world.createVehicleController(this.body);this.controller.indexUpAxis=1;this.controller.setIndexForwardAxis=2;
+    this.collider=world.createCollider(RAPIER.ColliderDesc.cuboid(1,.45,2).setMass(900).setFriction(.1).setActiveEvents(RAPIER.ActiveEvents.COLLISION_EVENTS),this.body);this.controller=world.createVehicleController(this.body);this.controller.indexUpAxis=1;this.controller.setIndexForwardAxis=2;
     const paint=new THREE.MeshStandardMaterial({color:0xd27249,metalness:.65,roughness:.3}),glass=new THREE.MeshStandardMaterial({color:0x263d44,metalness:.6,roughness:.2}),rubber=new THREE.MeshStandardMaterial({color:0x1e2221,roughness:.85});
     const box=(x:number,y:number,z:number,sx:number,sy:number,sz:number,mat:THREE.Material)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;this.mesh.add(m)};
     box(0,0,0,2,.8,4,paint);box(0,.68,-.15,1.7,.7,2,glass);box(0,1.04,-.15,1.72,.12,2,paint);

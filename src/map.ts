@@ -10,7 +10,7 @@ export class DistrictMap {
   update(dt:number,x:number,z:number,angle:number,goalX:number,goalZ:number,hasGoal:boolean){this.elapsed+=dt;if(this.elapsed<.2)return;this.elapsed=0;this.draw(this.ctx,200,x,z,angle,goalX,goalZ,hasGoal);if(this.isOpen)this.draw(this.full,700,x,z,angle,goalX,goalZ,hasGoal)}
   private draw(c:CanvasRenderingContext2D,size:number,x:number,z:number,angle:number,gx:number,gz:number,goal:boolean){
     c.setTransform(1,0,0,1,0,0);c.fillStyle='#263b34';c.fillRect(0,0,size,size);c.save();c.translate(size/2,size/2);const k=size/230;c.scale(k,k);
-    c.fillStyle='#69786b';c.fillRect(-100,-100,200,200);c.fillStyle='#34433f';for(const bx of [-53,53])for(const bz of [-53,53])c.fillRect(bx-41,bz-41,82,82);
+    c.fillStyle='#69786b';c.fillRect(-100,-100,200,200);c.fillStyle='#34433f';c.fillRect(-94,-94,82,82);c.fillRect(12,-94,82,82);c.fillRect(-94,12,82,82);c.fillRect(12,12,82,82);
     c.strokeStyle='#d8e4cf';c.lineWidth=.6;c.strokeRect(-100,-100,200,200);c.strokeStyle='#d5d9bb';c.setLineDash([4,5]);c.beginPath();c.moveTo(0,-100);c.lineTo(0,100);c.moveTo(-100,0);c.lineTo(100,0);c.stroke();c.setLineDash([]);
     for(let i=0;i<targets.length;i++){c.beginPath();c.fillStyle='#c9e773';c.arc(targets[i].x,targets[i].z,2.2,0,Math.PI*2);c.fill()}
     if(goal){c.beginPath();c.strokeStyle='#ffbd6b';c.lineWidth=1.4;c.arc(gx,gz,4,0,Math.PI*2);c.stroke()}
