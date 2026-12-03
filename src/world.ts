@@ -23,7 +23,7 @@ export function createWorld(): World {
   for(const x of [-53,53]) for(const z of [-53,53]) {box(x,.12,z,82,.24,82,sidewalk,true);}
   const curbParts: {x:number,z:number,sx:number,sz:number}[]=[];
   for(const x of [-53,53]) for(const z of [-53,53]) {for(const dx of [-41,41])curbParts.push({x:x+dx,z,sx:.35,sz:82});for(const dz of [-41,41])curbParts.push({x,z:z+dz,sx:82,sz:.35});}
-  const inst=(geo:THREE.BufferGeometry,m:THREE.Material, transforms: {x:number,y:number,z:number,sx?:number,sy?:number,sz?:number}[])=>{const mesh=new THREE.InstancedMesh(geo,m,transforms.length);const o=new THREE.Object3D();transforms.forEach((t,i)=>{o.position.set(t.x,t.y,t.z);o.scale.set(t.sx??1,t.sy??1,t.sz??1);o.updateMatrix();mesh.setMatrixAt(i,o.matrix)});mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);};
+  const inst=(geo:THREE.BufferGeometry,m:THREE.Material, transforms: {x:number,y:number,z:number,sx?:number,sy?:number,sz?:number}[])=>{const mesh=new THREE.InstancedMesh(geo,m,transforms.length);const o=new THREE.Object3D();transforms.forEach((t,i)=>{o.position.set(t.x,t.y,t.z);o.scale.set(t.sx??1,t.sy??1,t.sz??1);o.updateMatrix();mesh.setMatrixAt(i,o.matrix)});mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;};
   inst(new THREE.BoxGeometry(1,1,1),curb,curbParts.map(c=>({x:c.x,y:.2,z:c.z,sx:c.sx,sy:.4,sz:c.sz})));
   const markings:{x:number,y:number,z:number,sx:number,sy:number,sz:number}[]=[];
   for(let i=-95;i<100;i+=12){markings.push({x:0,y:.015,z:i,sx:.18,sy:.025,sz:6},{x:i,y:.015,z:0,sx:6,sy:.025,sz:.18})}
@@ -61,7 +61,7 @@ export function createWorld(): World {
     manholes.push({x:side*5,y:.035,z:n,sx:1,sy:.04,sz:1});arrows.push({x:side*5,y:.04,z:n+4,sx:.9,sy:.04,sz:2});
   }
   inst(new THREE.BoxGeometry(1,1,1),mat(0x5a6d64,.75,.3),bins);inst(new THREE.BoxGeometry(1,1,1),mat(0x87674d),benches);
-  inst(new THREE.CylinderGeometry(.5,.5,1,8),mat(0xb44c38,.6,.4),hydrants);inst(new THREE.BoxGeometry(1,1,1),dark,posts);inst(new THREE.BoxGeometry(1,1,1),mat(0x8ba9a4,.6,.2),signs);
+  inst(new THREE.CylinderGeometry(.5,.5,1,8),mat(0xb44c38,.6,.4),hydrants);inst(new THREE.BoxGeometry(1,1,1),dark,posts);const signMesh=inst(new THREE.BoxGeometry(1,1,1),mat(0xffffff,.6,.2),signs);const signColor=new THREE.Color();for(let i=0;i<signs.length;i++)signMesh.setColorAt(i,signColor.setHex([0x5e8790,0xc75e4c,0xd6c68c,0x84a181][i%4]));
   inst(new THREE.BoxGeometry(1,1,1),dark,rails);inst(new THREE.CylinderGeometry(.5,.5,1,12),mat(0x252e2e,.7,.5),manholes);inst(new THREE.ConeGeometry(.5,1,3),white,arrows);
   return {scene,physics,sun,ambient,lamps,glow,windows:windowsMat};
 }
