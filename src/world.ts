@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-export type World = { scene: THREE.Scene; physics: RAPIER.World; sun: THREE.DirectionalLight; ambient: THREE.HemisphereLight; lamps: {x:number,z:number}[]; glow: THREE.MeshStandardMaterial };
+export type World = { scene: THREE.Scene; physics: RAPIER.World; sun: THREE.DirectionalLight; ambient: THREE.HemisphereLight; lamps: {x:number,z:number}[]; glow: THREE.MeshStandardMaterial; windows: THREE.MeshStandardMaterial };
 export function createWorld(): World {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0xb7a99c); scene.fog = new THREE.Fog(0xb7a99c, 115, 280);
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
@@ -9,7 +9,10 @@ export function createWorld(): World {
   const sun=new THREE.DirectionalLight(0xffd3a0,2.5); sun.position.set(-65,95,35); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-105,right:105,top:105,bottom:-105,near:1,far:250}); sun.shadow.normalBias=.035; sun.shadow.bias=-.0001; scene.add(sun); scene.add(sun.target);
   const mat=(color:THREE.ColorRepresentation,roughness=0.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   const asphalt=mat(0x41484a), sidewalk=mat(0xa99e8f), curb=mat(0xc7bdb0), white=mat(0xe0d8be), dark=mat(0x27343a,.55,.4), glass=mat(0x526c75,.25,.65);
-  function box(x:number,y:number,z:number,sx:number,sy:number,sz:number,m:THREE.Material, solid=false){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);mesh.position.set(x,y,z);mesh.receiveShadow=true;mesh.castShadow=sy>1;scene.add(mesh);if(solid){let b=physics.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,y,z));physics.createCollider(RAPIER.ColliderDesc.cuboid(sx/2,sy/2,sz/2),b)}return mesh;}
+  const atlasCanvas=document.createElement('canvas');atlasCanvas.width=2048;atlasCanvas.height=2048;const ac=atlasCanvas.getContext('2d')!;const palette=['#b9a798','#94a4a1','#c6b6a3','#a18f83','#c5c0af','#7f9392','#b5a18e','#acb0a5'];
+  for(let tile=0;tile<8;tile++){const ox=(tile%4)*512,oy=Math.floor(tile/4)*1024;ac.fillStyle=palette[tile];ac.fillRect(ox,oy,512,1024);ac.fillStyle='rgba(50,45,40,.15)';for(let line=0;line<1024;line+=128)ac.fillRect(ox,oy+line,512,5);for(let row=0;row<7;row++)for(let col=0;col<4;col++){const x=ox+24+col*122,y=oy+25+row*140;ac.fillStyle='rgba(36,48,49,.36)';ac.fillRect(x-6,y-6,98,114);ac.fillStyle=tile%2?'#6d888a':'#657c80';ac.fillRect(x,y,86,102);ac.fillStyle='rgba(211,222,213,.45)';ac.fillRect(x+41,y,4,102);ac.fillRect(x,y+50,86,4);if((row+col+tile)%5===0){ac.fillStyle='#82786c';ac.fillRect(x-7,y+102,100,9)}}}
+  const atlas=new THREE.CanvasTexture(atlasCanvas);atlas.colorSpace=THREE.SRGBColorSpace;atlas.anisotropy=2;const facade=new THREE.MeshStandardMaterial({map:atlas,roughness:.86,metalness:.02});const windowsMat=new THREE.MeshStandardMaterial({color:0x627e82,roughness:.25,metalness:.5,emissive:0xffa953,emissiveIntensity:0});
+  function box(x:number,y:number,z:number,sx:number,sy:number,sz:number,m:THREE.Material, solid=false, atlasIndex=-1){const geometry=new THREE.BoxGeometry(sx,sy,sz);if(atlasIndex>=0){const uv=geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)+atlasIndex%4)/4,(uv.getY(i)+Math.floor(atlasIndex/4))/2);uv.needsUpdate=true}const mesh=new THREE.Mesh(geometry,m);mesh.position.set(x,y,z);mesh.receiveShadow=true;mesh.castShadow=sy>1;scene.add(mesh);if(solid){let b=physics.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,y,z));physics.createCollider(RAPIER.ColliderDesc.cuboid(sx/2,sy/2,sz/2),b)}return mesh;}
   box(0,-.25,0,400,.5,400,asphalt,true);
   // Invisible boundary walls stop both the car and player before the ground ends.
   for(const [x,z,sx,sz] of [[-195,0,1,390],[195,0,1,390],[0,-195,390,1],[0,195,390,1]]) {
@@ -26,13 +29,19 @@ export function createWorld(): World {
   for(const s of [-1,1])for(let i=-4;i<=4;i++) {box(i*1.45,.025,s*15, .75,.03,3,white);box(s*15,.025,i*1.45,3,.03,.75,white)}
   // Buildings are intentionally varied but built from simple PBR forms.
   const buildings=[[-72,-69,26,25,20],[-40,-70,27,36,23],[-70,-36,23,19,23],[-37,-38,25,28,25],[38,-69,25,27,22],[70,-70,25,40,22],[39,-36,24,18,24],[70,-37,24,29,22],[-70,39,25,31,23],[-39,69,25,21,23],[-70,70,24,17,22],[39,40,25,29,23],[70,39,24,20,23],[39,70,24,19,22],[70,70,25,33,22]];
-  const facades=[mat(0xb59f8d),mat(0x8d9997),mat(0xc5ad90),mat(0x9e8c82),mat(0xb0aa9b)];
+  const facades=[facade,facade,facade,facade,facade];
   const windows: {x:number,y:number,z:number,sx:number,sy:number,sz:number}[]=[];
-  buildings.forEach(([x,z,sx,sy,sz],i)=>{box(x,sy/2+.24,z,sx,sy,sz,facades[i%facades.length],true);box(x,sy+.5,z,sx+1,.55,sz+1,dark); if(i%3===0)box(x,sy+1.2,z,sx*.55,1.5,sz*.6,facades[i%5]);
+  buildings.forEach(([x,z,sx,sy,sz],i)=>{box(x,sy/2+.24,z,sx,sy,sz,facade,true,i%8);box(x,sy+.5,z,sx+1,.55,sz+1,dark); if(i%3===0)box(x,sy+1.2,z,sx*.55,1.5,sz*.6,facades[i%5]);
     for(let yy=3;yy<sy-1;yy+=4.2)for(let xx=-sx/2+2;xx<sx/2-1;xx+=3.8){windows.push({x:x+xx,y:yy,z:z+sz/2+.025,sx:2.3,sy:2.2,sz:.08},{x:x+xx,y:yy,z:z-sz/2-.025,sx:2.3,sy:2.2,sz:.08})}
     for(let yy=3;yy<sy-1;yy+=4.2)for(let zz=-sz/2+2;zz<sz/2-1;zz+=3.8){windows.push({x:x+sx/2+.025,y:yy,z:z+zz,sx:.08,sy:2.2,sz:2.3},{x:x-sx/2-.025,y:yy,z:z+zz,sx:.08,sy:2.2,sz:2.3})}
   });
-  inst(new THREE.BoxGeometry(1,1,1),glass,windows);
+  inst(new THREE.BoxGeometry(1,1,1),windowsMat,windows);
+  // Shopfronts, doors, canopies and roof equipment share instanced geometry.
+  inst(new THREE.BoxGeometry(1,1,1),glass,buildings.map(([x,z,sx,_sy,sz])=>({x,y:1.75,z:z+sz/2+.06,sx:sx*.65,sy:2.6,sz:.1})));
+  inst(new THREE.BoxGeometry(1,1,1),dark,buildings.map(([x,z,_sx,_sy,sz])=>({x,y:1.65,z:z+sz/2+.13,sx:1.6,sy:2.8,sz:.12})));
+  inst(new THREE.BoxGeometry(1,1,1),dark,buildings.map(([x,z,sx,_sy,sz])=>({x,y:3.15,z:z+sz/2+.65,sx:sx*.75,sy:.18,sz:1.3})));
+  inst(new THREE.BoxGeometry(1,1,1),curb,buildings.map(([x,z,_sx,sy])=>({x:x+3,y:sy+1.1,z,sx:3,sy:1.3,sz:2})));
+  inst(new THREE.CylinderGeometry(.06,.08,3,6),dark,buildings.filter((_,i)=>i%3===0).map(([x,z,_sx,sy])=>({x:x-4,y:sy+1.8,z:z-3})));
   const lamps:{x:number,z:number}[]=[]; for(let i=-90;i<=90;i+=22)for(const s of [-1,1]) {lamps.push({x:s*13.5,z:i});lamps.push({x:i,z:s*13.5})}
   inst(new THREE.CylinderGeometry(.12,.17,7,8),dark,lamps.map(p=>({x:p.x,y:3.7,z:p.z}))); inst(new THREE.BoxGeometry(1,1,1),dark,lamps.map(p=>({x:p.x,y:7.15,z:p.z,sx:1.5,sy:.15,sz:.3})));
   const glow=new THREE.MeshStandardMaterial({color:0xffd697,emissive:0xffa83d,emissiveIntensity:3,roughness:.4});inst(new THREE.SphereGeometry(.3,8,6),glow,lamps.map(p=>({x:p.x+.55,y:7.05,z:p.z})));
@@ -40,5 +49,5 @@ export function createWorld(): World {
   inst(new THREE.CylinderGeometry(.23,.35,4,7),mat(0x716050),trees.map(p=>({x:p.x,y:2.2,z:p.z})));inst(new THREE.IcosahedronGeometry(2.5,1),mat(0x607365),trees.map(p=>({x:p.x,y:5,z:p.z,sy:1.2})));
   for(const p of trees){const b=physics.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(p.x,2,p.z));physics.createCollider(RAPIER.ColliderDesc.cylinder(2,.34),b)}
   for(const x of [-1,1]) for(const z of [-1,1]) {box(x*22,1,z*22,1.6,1.5,1.2,mat(0x56665b,.6,.3),true);box(x*26,1.8,z*17,.12,3.2,.12,dark);box(x*26,3,z*17,1.2,.8,.12,mat(0x547d85));}
-  return {scene,physics,sun,ambient,lamps,glow};
+  return {scene,physics,sun,ambient,lamps,glow,windows:windowsMat};
 }
