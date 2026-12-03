@@ -1,20 +1,21 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-export type World = { scene: THREE.Scene; physics: RAPIER.World; sun: THREE.DirectionalLight };
+export type World = { scene: THREE.Scene; physics: RAPIER.World; sun: THREE.DirectionalLight; ambient: THREE.HemisphereLight; lamps: {x:number,z:number}[]; glow: THREE.MeshStandardMaterial };
 export function createWorld(): World {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0xb7a99c); scene.fog = new THREE.Fog(0xb7a99c, 115, 280);
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
-  // A procedural HDR environment: a sky and a bright sun encoded in float radiance.
-  const w=256,h=128, data=new Float32Array(w*h*4);
-  for(let y=0;y<h;y++) for(let x=0;x<w;x++){const t=y/h, sun=Math.exp(-((x-180)**2+(y-38)**2)/100)*8, i=(y*w+x)*4; data[i]=0.55+0.7*(1-t)+sun; data[i+1]=0.48+0.55*(1-t)+sun*.75; data[i+2]=0.42+0.5*(1-t)+sun*.5; data[i+3]=1;}
-  const env=new THREE.DataTexture(data,w,h,THREE.RGBAFormat,THREE.FloatType); env.mapping=THREE.EquirectangularReflectionMapping; env.needsUpdate=true; scene.environment=env; scene.environmentIntensity=.65;
-  scene.add(new THREE.HemisphereLight(0xc9dded,0x64534b,1.35));
+  const ambient = new THREE.HemisphereLight(0xc9dded,0x64534b,1.35); scene.add(ambient);
   const sun=new THREE.DirectionalLight(0xffd3a0,2.5); sun.position.set(-65,95,35); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-105,right:105,top:105,bottom:-105,near:1,far:250}); sun.shadow.normalBias=.035; sun.shadow.bias=-.0001; scene.add(sun); scene.add(sun.target);
   const mat=(color:THREE.ColorRepresentation,roughness=0.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   const asphalt=mat(0x41484a), sidewalk=mat(0xa99e8f), curb=mat(0xc7bdb0), white=mat(0xe0d8be), dark=mat(0x27343a,.55,.4), glass=mat(0x526c75,.25,.65);
   function box(x:number,y:number,z:number,sx:number,sy:number,sz:number,m:THREE.Material, solid=false){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);mesh.position.set(x,y,z);mesh.receiveShadow=true;mesh.castShadow=sy>1;scene.add(mesh);if(solid){let b=physics.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,y,z));physics.createCollider(RAPIER.ColliderDesc.cuboid(sx/2,sy/2,sz/2),b)}return mesh;}
   box(0,-.25,0,400,.5,400,asphalt,true);
+  // Invisible boundary walls stop both the car and player before the ground ends.
+  for(const [x,z,sx,sz] of [[-195,0,1,390],[195,0,1,390],[0,-195,390,1],[0,195,390,1]]) {
+    const body=physics.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,10,z));
+    physics.createCollider(RAPIER.ColliderDesc.cuboid(sx/2,10,sz/2),body);
+  }
   // Two broad intersecting streets, with raised walkable blocks and perimeter curbs.
   for(const x of [-53,53]) for(const z of [-53,53]) {box(x,.12,z,82,.24,82,sidewalk,true);}
   const curbParts: {x:number,z:number,sx:number,sz:number}[]=[];
@@ -39,5 +40,5 @@ export function createWorld(): World {
   inst(new THREE.CylinderGeometry(.23,.35,4,7),mat(0x716050),trees.map(p=>({x:p.x,y:2.2,z:p.z})));inst(new THREE.IcosahedronGeometry(2.5,1),mat(0x607365),trees.map(p=>({x:p.x,y:5,z:p.z,sy:1.2})));
   for(const p of trees){const b=physics.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(p.x,2,p.z));physics.createCollider(RAPIER.ColliderDesc.cylinder(2,.34),b)}
   for(const x of [-1,1]) for(const z of [-1,1]) {box(x*22,1,z*22,1.6,1.5,1.2,mat(0x56665b,.6,.3),true);box(x*26,1.8,z*17,.12,3.2,.12,dark);box(x*26,3,z*17,1.2,.8,.12,mat(0x547d85));}
-  return {scene,physics,sun};
+  return {scene,physics,sun,ambient,lamps,glow};
 }
