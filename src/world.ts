@@ -1,0 +1,41 @@
+import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
+
+export type World = { scene: THREE.Scene; physics: RAPIER.World; sun: THREE.DirectionalLight };
+export function createWorld(): World {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xb7a99c); scene.fog = new THREE.Fog(0xb7a99c, 115, 280);
+  const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  // A procedural HDR environment: a sky and a bright sun encoded in float radiance.
+  const w=256,h=128, data=new Float32Array(w*h*4);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){const t=y/h, sun=Math.exp(-((x-180)**2+(y-38)**2)/100)*8, i=(y*w+x)*4; data[i]=0.55+0.7*(1-t)+sun; data[i+1]=0.48+0.55*(1-t)+sun*.75; data[i+2]=0.42+0.5*(1-t)+sun*.5; data[i+3]=1;}
+  const env=new THREE.DataTexture(data,w,h,THREE.RGBAFormat,THREE.FloatType); env.mapping=THREE.EquirectangularReflectionMapping; env.needsUpdate=true; scene.environment=env; scene.environmentIntensity=.65;
+  scene.add(new THREE.HemisphereLight(0xc9dded,0x64534b,1.35));
+  const sun=new THREE.DirectionalLight(0xffd3a0,2.5); sun.position.set(-65,95,35); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-105,right:105,top:105,bottom:-105,near:1,far:250}); sun.shadow.normalBias=.035; sun.shadow.bias=-.0001; scene.add(sun); scene.add(sun.target);
+  const mat=(color:THREE.ColorRepresentation,roughness=0.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+  const asphalt=mat(0x41484a), sidewalk=mat(0xa99e8f), curb=mat(0xc7bdb0), white=mat(0xe0d8be), dark=mat(0x27343a,.55,.4), glass=mat(0x526c75,.25,.65);
+  function box(x:number,y:number,z:number,sx:number,sy:number,sz:number,m:THREE.Material, solid=false){const mesh=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);mesh.position.set(x,y,z);mesh.receiveShadow=true;mesh.castShadow=sy>1;scene.add(mesh);if(solid){let b=physics.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x,y,z));physics.createCollider(RAPIER.ColliderDesc.cuboid(sx/2,sy/2,sz/2),b)}return mesh;}
+  box(0,-.25,0,400,.5,400,asphalt,true);
+  // Two broad intersecting streets, with raised walkable blocks and perimeter curbs.
+  for(const x of [-53,53]) for(const z of [-53,53]) {box(x,.12,z,82,.24,82,sidewalk,true);}
+  const curbParts: {x:number,z:number,sx:number,sz:number}[]=[];
+  for(const x of [-53,53]) for(const z of [-53,53]) {for(const dx of [-41,41])curbParts.push({x:x+dx,z,sx:.35,sz:82});for(const dz of [-41,41])curbParts.push({x,z:z+dz,sx:82,sz:.35});}
+  const inst=(geo:THREE.BufferGeometry,m:THREE.Material, transforms: {x:number,y:number,z:number,sx?:number,sy?:number,sz?:number}[])=>{const mesh=new THREE.InstancedMesh(geo,m,transforms.length);const o=new THREE.Object3D();transforms.forEach((t,i)=>{o.position.set(t.x,t.y,t.z);o.scale.set(t.sx??1,t.sy??1,t.sz??1);o.updateMatrix();mesh.setMatrixAt(i,o.matrix)});mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);};
+  inst(new THREE.BoxGeometry(1,1,1),curb,curbParts.map(c=>({x:c.x,y:.2,z:c.z,sx:c.sx,sy:.4,sz:c.sz})));
+  for(let i=-95;i<100;i+=12){box(0,.015,i, .18,.025,6,white);box(i,.015,0,6,.025,.18,white)}
+  for(const s of [-1,1])for(let i=-4;i<=4;i++) {box(i*1.45,.025,s*15, .75,.03,3,white);box(s*15,.025,i*1.45,3,.03,.75,white)}
+  // Buildings are intentionally varied but built from simple PBR forms.
+  const buildings=[[-72,-69,26,25,20],[-40,-70,27,36,23],[-70,-36,23,19,23],[-37,-38,25,28,25],[38,-69,25,27,22],[70,-70,25,40,22],[39,-36,24,18,24],[70,-37,24,29,22],[-70,39,25,31,23],[-39,69,25,21,23],[-70,70,24,17,22],[39,40,25,29,23],[70,39,24,20,23],[39,70,24,19,22],[70,70,25,33,22]];
+  const facades=[mat(0xb59f8d),mat(0x8d9997),mat(0xc5ad90),mat(0x9e8c82),mat(0xb0aa9b)];
+  buildings.forEach(([x,z,sx,sy,sz],i)=>{box(x,sy/2+.24,z,sx,sy,sz,facades[i%facades.length],true);box(x,sy+.5,z,sx+1,.55,sz+1,dark); if(i%3===0)box(x,sy+1.2,z,sx*.55,1.5,sz*.6,facades[i%5]);
+    for(let yy=3;yy<sy-1;yy+=4.2)for(let xx=-sx/2+2;xx<sx/2-1;xx+=3.8){box(x+xx,yy,z+sz/2+.025,2.3,2.2,.08,glass);box(x+xx,yy,z-sz/2-.025,2.3,2.2,.08,glass)}
+    for(let yy=3;yy<sy-1;yy+=4.2)for(let zz=-sz/2+2;zz<sz/2-1;zz+=3.8){box(x+sx/2+.025,yy,z+zz,.08,2.2,2.3,glass);box(x-sx/2-.025,yy,z+zz,.08,2.2,2.3,glass)}
+  });
+  const lamps:{x:number,z:number}[]=[]; for(let i=-90;i<=90;i+=22)for(const s of [-1,1]) {lamps.push({x:s*13.5,z:i});lamps.push({x:i,z:s*13.5})}
+  inst(new THREE.CylinderGeometry(.12,.17,7,8),dark,lamps.map(p=>({x:p.x,y:3.7,z:p.z}))); inst(new THREE.BoxGeometry(1,1,1),dark,lamps.map(p=>({x:p.x,y:7.15,z:p.z,sx:1.5,sy:.15,sz:.3})));
+  const glow=new THREE.MeshStandardMaterial({color:0xffd697,emissive:0xffa83d,emissiveIntensity:3,roughness:.4});inst(new THREE.SphereGeometry(.3,8,6),glow,lamps.map(p=>({x:p.x+.55,y:7.05,z:p.z})));
+  const trees:{x:number,z:number}[]=[];for(let i=-85;i<=85;i+=18) for(const s of [-1,1]){if(Math.abs(i)<20)continue;trees.push({x:s*19,z:i});trees.push({x:i,z:s*19})}
+  inst(new THREE.CylinderGeometry(.23,.35,4,7),mat(0x716050),trees.map(p=>({x:p.x,y:2.2,z:p.z})));inst(new THREE.IcosahedronGeometry(2.5,1),mat(0x607365),trees.map(p=>({x:p.x,y:5,z:p.z,sy:1.2})));
+  for(const p of trees){const b=physics.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(p.x,2,p.z));physics.createCollider(RAPIER.ColliderDesc.cylinder(2,.34),b)}
+  for(const x of [-1,1]) for(const z of [-1,1]) {box(x*22,1,z*22,1.6,1.5,1.2,mat(0x56665b,.6,.3),true);box(x*26,1.8,z*17,.12,3.2,.12,dark);box(x*26,3,z*17,1.2,.8,.12,mat(0x547d85));}
+  return {scene,physics,sun};
+}
