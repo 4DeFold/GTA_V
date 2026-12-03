@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-export type World = { scene: THREE.Scene; physics: RAPIER.World; sun: THREE.DirectionalLight; ambient: THREE.HemisphereLight; lamps: {x:number,z:number}[]; glow: THREE.MeshStandardMaterial; windows: THREE.MeshStandardMaterial };
+export type World = { scene: THREE.Scene; physics: RAPIER.World; sun: THREE.DirectionalLight; ambient: THREE.HemisphereLight; lamps: {x:number,z:number}[]; glow: THREE.MeshStandardMaterial; windows: THREE.MeshStandardMaterial; ao: THREE.InstancedMesh };
 export function createWorld(): World {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0xb7a99c); scene.fog = new THREE.Fog(0xb7a99c, 115, 280);
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
@@ -63,5 +63,6 @@ export function createWorld(): World {
   inst(new THREE.BoxGeometry(1,1,1),mat(0x5a6d64,.75,.3),bins);inst(new THREE.BoxGeometry(1,1,1),mat(0x87674d),benches);
   inst(new THREE.CylinderGeometry(.5,.5,1,8),mat(0xb44c38,.6,.4),hydrants);inst(new THREE.BoxGeometry(1,1,1),dark,posts);const signMesh=inst(new THREE.BoxGeometry(1,1,1),mat(0xffffff,.6,.2),signs);const signColor=new THREE.Color();for(let i=0;i<signs.length;i++)signMesh.setColorAt(i,signColor.setHex([0x5e8790,0xc75e4c,0xd6c68c,0x84a181][i%4]));
   inst(new THREE.BoxGeometry(1,1,1),dark,rails);inst(new THREE.CylinderGeometry(.5,.5,1,12),mat(0x252e2e,.7,.5),manholes);inst(new THREE.ConeGeometry(.5,1,3),white,arrows);
-  return {scene,physics,sun,ambient,lamps,glow,windows:windowsMat};
+  const aoCanvas=document.createElement('canvas');aoCanvas.width=64;aoCanvas.height=64;const aoCtx=aoCanvas.getContext('2d')!;const aoGrad=aoCtx.createRadialGradient(32,32,0,32,32,31);aoGrad.addColorStop(0,'rgba(20,25,22,.5)');aoGrad.addColorStop(1,'rgba(20,25,22,0)');aoCtx.fillStyle=aoGrad;aoCtx.fillRect(0,0,64,64);const aoMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(aoCanvas),transparent:true,depthWrite:false,opacity:.42,side:THREE.DoubleSide});const ao=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),aoMat,trees.length+buildings.length);const dummy=new THREE.Object3D();let index=0;for(const tree of trees){dummy.position.set(tree.x,.255,tree.z);dummy.rotation.x=-Math.PI/2;dummy.scale.set(5,5,1);dummy.updateMatrix();ao.setMatrixAt(index++,dummy.matrix)}for(const [x,z,sx,,sz] of buildings){dummy.position.set(x,.25,z);dummy.rotation.x=-Math.PI/2;dummy.scale.set(sx+5,sz+5,1);dummy.updateMatrix();ao.setMatrixAt(index++,dummy.matrix)}ao.frustumCulled=false;scene.add(ao);
+  return {scene,physics,sun,ambient,lamps,glow,windows:windowsMat,ao};
 }
