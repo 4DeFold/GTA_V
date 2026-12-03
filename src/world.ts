@@ -51,5 +51,17 @@ export function createWorld(): World {
   inst(new THREE.CylinderGeometry(.23,.35,4,7),mat(0x716050),trees.map(p=>({x:p.x,y:2.2,z:p.z})));inst(new THREE.IcosahedronGeometry(2.5,1),mat(0x607365),trees.map(p=>({x:p.x,y:5,z:p.z,sy:1.2})));
   for(const p of trees){const b=physics.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(p.x,2,p.z));physics.createCollider(RAPIER.ColliderDesc.cylinder(2,.34),b)}
   for(const x of [-1,1]) for(const z of [-1,1]) {box(x*22,1,z*22,1.6,1.5,1.2,mat(0x56665b,.6,.3),true);box(x*26,1.8,z*17,.12,3.2,.12,dark);box(x*26,3,z*17,1.2,.8,.12,mat(0x547d85));}
+  // Street furniture uses a small set of instanced geometries and shared materials.
+  const bins:{x:number,y:number,z:number,sx:number,sy:number,sz:number}[]=[],benches:typeof bins=[],hydrants:typeof bins=[],signs:typeof bins=[],posts:typeof bins=[],rails:typeof bins=[],manholes:typeof bins=[],arrows:typeof bins=[];
+  for(let n=-72;n<=72;n+=24)for(const side of [-1,1]){
+    bins.push({x:side*21,y:.7,z:n,sx:.7,sy:1,sz:.7});benches.push({x:side*22,y:.7,z:n+6,sx:2.1,sy:.16,sz:.8});
+    hydrants.push({x:side*14.5,y:.6,z:n+10,sx:.5,sy:1,sz:.5});
+    posts.push({x:n+4,y:1.4,z:side*14,sx:.12,sy:2.8,sz:.12});signs.push({x:n+4,y:2.4,z:side*14,sx:.9,sy:.7,sz:.09});
+    rails.push({x:side*12.4,y:.65,z:n+14,sx:.12,sy:1.3,sz:3});
+    manholes.push({x:side*5,y:.035,z:n,sx:1,sy:.04,sz:1});arrows.push({x:side*5,y:.04,z:n+4,sx:.9,sy:.04,sz:2});
+  }
+  inst(new THREE.BoxGeometry(1,1,1),mat(0x5a6d64,.75,.3),bins);inst(new THREE.BoxGeometry(1,1,1),mat(0x87674d),benches);
+  inst(new THREE.CylinderGeometry(.5,.5,1,8),mat(0xb44c38,.6,.4),hydrants);inst(new THREE.BoxGeometry(1,1,1),dark,posts);inst(new THREE.BoxGeometry(1,1,1),mat(0x8ba9a4,.6,.2),signs);
+  inst(new THREE.BoxGeometry(1,1,1),dark,rails);inst(new THREE.CylinderGeometry(.5,.5,1,12),mat(0x252e2e,.7,.5),manholes);inst(new THREE.ConeGeometry(.5,1,3),white,arrows);
   return {scene,physics,sun,ambient,lamps,glow,windows:windowsMat};
 }
