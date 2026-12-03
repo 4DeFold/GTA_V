@@ -6,7 +6,7 @@ export function createWorld(): World {
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0xb7a99c); scene.fog = new THREE.Fog(0xb7a99c, 115, 280);
   const physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   const ambient = new THREE.HemisphereLight(0xc9dded,0x64534b,1.35); scene.add(ambient);
-  const sun=new THREE.DirectionalLight(0xffd3a0,2.5); sun.position.set(-65,95,35); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-105,right:105,top:105,bottom:-105,near:1,far:250}); sun.shadow.normalBias=.035; sun.shadow.bias=-.0001; scene.add(sun); scene.add(sun.target);
+  const sun=new THREE.DirectionalLight(0xffd3a0,2.5); sun.position.set(-65,95,35); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-105,right:105,top:105,bottom:-105,near:1,far:250}); sun.shadow.normalBias=.02; sun.shadow.bias=-.0005; sun.shadow.radius=2; scene.add(sun); scene.add(sun.target);
   const mat=(color:THREE.ColorRepresentation,roughness=0.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
   const asphalt=mat(0x41484a), sidewalk=mat(0xa99e8f), curb=mat(0xc7bdb0), white=mat(0xe0d8be), dark=mat(0x27343a,.55,.4), glass=mat(0x526c75,.25,.65);
   const atlasCanvas=document.createElement('canvas');atlasCanvas.width=2048;atlasCanvas.height=2048;const ac=atlasCanvas.getContext('2d')!;const palette=['#b9a798','#94a4a1','#c6b6a3','#a18f83','#c5c0af','#7f9392','#b5a18e','#acb0a5'];
@@ -46,7 +46,7 @@ export function createWorld(): World {
   inst(new THREE.BoxGeometry(1,1,1),curb,buildings.map(([x,z,_sx,sy])=>({x:x+3,y:sy+1.1,z,sx:3,sy:1.3,sz:2})));
   inst(new THREE.CylinderGeometry(.06,.08,3,6),dark,buildings.filter((_,i)=>i%3===0).map(([x,z,_sx,sy])=>({x:x-4,y:sy+1.8,z:z-3})));
   const lamps:{x:number,z:number}[]=[]; for(let i=-90;i<=90;i+=22)for(const s of [-1,1]) {lamps.push({x:s*13.5,z:i});lamps.push({x:i,z:s*13.5})}
-  inst(new THREE.CylinderGeometry(.12,.17,7,8),dark,lamps.map(p=>({x:p.x,y:3.7,z:p.z}))).castShadow=false; inst(new THREE.BoxGeometry(1,1,1),dark,lamps.map(p=>({x:p.x,y:7.15,z:p.z,sx:1.5,sy:.15,sz:.3}))).castShadow=false;
+  inst(new THREE.CylinderGeometry(.12,.17,7,8),dark,lamps.map(p=>({x:p.x,y:3.5+(Math.abs(p.x)>12&&Math.abs(p.z)>12?.24:0),z:p.z}))); inst(new THREE.BoxGeometry(1,1,1),dark,lamps.map(p=>({x:p.x,y:7.15,z:p.z,sx:1.5,sy:.15,sz:.3})));
   const glow=new THREE.MeshStandardMaterial({color:0xffd697,emissive:0xffa83d,emissiveIntensity:3,roughness:.4});inst(new THREE.SphereGeometry(.3,8,6),glow,lamps.map(p=>({x:p.x+.55,y:7.05,z:p.z})));
   const trees:{x:number,z:number}[]=[];for(let i=-85;i<=85;i+=18) for(const s of [-1,1]){if(Math.abs(i)<20)continue;trees.push({x:s*19,z:i});trees.push({x:i,z:s*19})}
   inst(new THREE.CylinderGeometry(.23,.35,4,7),mat(0x716050),trees.map(p=>({x:p.x,y:2.2,z:p.z})));inst(new THREE.IcosahedronGeometry(2.5,1),mat(0x607365),trees.map(p=>({x:p.x,y:5,z:p.z,sy:1.2})));
