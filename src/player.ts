@@ -9,7 +9,7 @@ export class Player {
     this.controller=world.createCharacterController(.04);this.controller.enableAutostep(.35,.2,true);this.controller.enableSnapToGround(.2);
     this.mesh=new THREE.Group();
     const jacket=new THREE.MeshStandardMaterial({color:0xcc7d47,roughness:.85}),trousers=new THREE.MeshStandardMaterial({color:0x334c53,roughness:.9}),skin=new THREE.MeshStandardMaterial({color:0xd8ad8d,roughness:.9}),shoes=new THREE.MeshStandardMaterial({color:0x282f30,roughness:.85}),hair=new THREE.MeshStandardMaterial({color:0x3d3730,roughness:.95});
-    const part=(parent:THREE.Object3D,g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number)=>{const mesh=new THREE.Mesh(g,m);mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh)};
+    const part=(parent:THREE.Object3D,g:THREE.BufferGeometry,m:THREE.Material,x:number,y:number,z:number)=>{const mesh=new THREE.Mesh(g,m);mesh.position.set(x,y,z);mesh.castShadow=false;parent.add(mesh)};
     this.mesh.add(this.torso);part(this.torso,new THREE.BoxGeometry(.55,.64,.3),jacket,0,.12,0);part(this.torso,new THREE.BoxGeometry(.32,.06,.31),trousers,0,-.18,0);
     part(this.torso,new THREE.SphereGeometry(.245,10,7),skin,0,.66,0);part(this.torso,new THREE.BoxGeometry(.35,.1,.35),hair,0,.81,-.025);
     const armGeo=new THREE.CapsuleGeometry(.105,.32,4,8),legGeo=new THREE.CapsuleGeometry(.13,.38,4,8),shoeGeo=new THREE.BoxGeometry(.23,.12,.34),handGeo=new THREE.SphereGeometry(.1,8,6);

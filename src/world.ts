@@ -46,7 +46,7 @@ export function createWorld(): World {
   inst(new THREE.BoxGeometry(1,1,1),curb,buildings.map(([x,z,_sx,sy])=>({x:x+3,y:sy+1.1,z,sx:3,sy:1.3,sz:2})));
   inst(new THREE.CylinderGeometry(.06,.08,3,6),dark,buildings.filter((_,i)=>i%3===0).map(([x,z,_sx,sy])=>({x:x-4,y:sy+1.8,z:z-3})));
   const lamps:{x:number,z:number}[]=[]; for(let i=-90;i<=90;i+=22)for(const s of [-1,1]) {lamps.push({x:s*13.5,z:i});lamps.push({x:i,z:s*13.5})}
-  inst(new THREE.CylinderGeometry(.12,.17,7,8),dark,lamps.map(p=>({x:p.x,y:3.7,z:p.z}))); inst(new THREE.BoxGeometry(1,1,1),dark,lamps.map(p=>({x:p.x,y:7.15,z:p.z,sx:1.5,sy:.15,sz:.3})));
+  inst(new THREE.CylinderGeometry(.12,.17,7,8),dark,lamps.map(p=>({x:p.x,y:3.7,z:p.z}))).castShadow=false; inst(new THREE.BoxGeometry(1,1,1),dark,lamps.map(p=>({x:p.x,y:7.15,z:p.z,sx:1.5,sy:.15,sz:.3}))).castShadow=false;
   const glow=new THREE.MeshStandardMaterial({color:0xffd697,emissive:0xffa83d,emissiveIntensity:3,roughness:.4});inst(new THREE.SphereGeometry(.3,8,6),glow,lamps.map(p=>({x:p.x+.55,y:7.05,z:p.z})));
   const trees:{x:number,z:number}[]=[];for(let i=-85;i<=85;i+=18) for(const s of [-1,1]){if(Math.abs(i)<20)continue;trees.push({x:s*19,z:i});trees.push({x:i,z:s*19})}
   inst(new THREE.CylinderGeometry(.23,.35,4,7),mat(0x716050),trees.map(p=>({x:p.x,y:2.2,z:p.z})));inst(new THREE.IcosahedronGeometry(2.5,1),mat(0x607365),trees.map(p=>({x:p.x,y:5,z:p.z,sy:1.2})));
@@ -62,7 +62,7 @@ export function createWorld(): World {
     manholes.push({x:side*5,y:.035,z:n,sx:1,sy:.04,sz:1});
   }
   // Keep furniture and its footprint at least three metres from the default spawn.
-  for(const parts of [bins,benches,hydrants,signs,posts,rails])for(let i=parts.length-1;i>=0;i--){const p=parts[i];const dx=Math.max(0,Math.abs(p.x-6)-p.sx/2),dz=Math.max(0,Math.abs(p.z-8)-p.sz/2);if(dx*dx+dz*dz<9)parts.splice(i,1)}
+  for(const parts of [bins,benches,hydrants,signs,posts,rails])for(let i=parts.length-1;i>=0;i--){const p=parts[i];const dx=Math.max(0,Math.abs(p.x-6)-p.sx/2),dz=Math.max(0,Math.abs(p.z-8)-p.sz/2);const cameraDx=Math.max(0,Math.abs(p.x-6)-p.sx/2),cameraDz=Math.max(0,Math.abs(p.z-(8+Math.cos(.25)*8))-p.sz/2);if(dx*dx+dz*dz<9||cameraDx*cameraDx+cameraDz*cameraDz<16)parts.splice(i,1)}
   inst(new THREE.BoxGeometry(1,1,1),mat(0x5a6d64,.75,.3),bins);inst(new THREE.BoxGeometry(1,1,1),mat(0x87674d),benches);
   inst(new THREE.CylinderGeometry(.5,.5,1,8),mat(0xb44c38,.6,.4),hydrants);inst(new THREE.BoxGeometry(1,1,1),dark,posts);const signMesh=inst(new THREE.BoxGeometry(1,1,1),mat(0xffffff,.6,.2),signs);const signColor=new THREE.Color();for(let i=0;i<signs.length;i++)signMesh.setColorAt(i,signColor.setHex([0x5e8790,0xc75e4c,0xd6c68c,0x84a181][i%4]));
   inst(new THREE.BoxGeometry(1,1,1),dark,rails);inst(new THREE.CylinderGeometry(.5,.5,1,12),mat(0x252e2e,.7,.5),manholes);
