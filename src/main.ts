@@ -1,9 +1,13 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { createWorld } from './world';
+import { Player } from './player';
 import './style.css';
 await RAPIER.init();
-const {scene}=createWorld();
+const {scene,physics}=createWorld(); const player=new Player(physics,scene);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;document.querySelector('#app')!.appendChild(renderer.domElement);
-const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,400);camera.position.set(20,20,30);camera.lookAt(0,0,0);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});renderer.setAnimationLoop(()=>renderer.render(scene,camera));
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,400);const keys=new Set<string>();let yaw=0,pitch=.3;
+window.addEventListener('keydown',e=>{keys.add(e.code);if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()});window.addEventListener('keyup',e=>keys.delete(e.code));window.addEventListener('blur',()=>keys.clear());
+renderer.domElement.addEventListener('click',()=>renderer.domElement.requestPointerLock());document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;pitch=THREE.MathUtils.clamp(pitch+e.movementY*.002,-.1,1.15)}});
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+let last=performance.now();renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min((now-last)/1000,.04);last=now;player.update(dt,keys,yaw,true);physics.timestep=dt;physics.step();const p=player.body.translation();const target=new THREE.Vector3(p.x,p.y+.65,p.z);const desired=target.clone().add(new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch)*8,Math.sin(pitch)*8+2,Math.cos(yaw)*Math.cos(pitch)*8));camera.position.lerp(desired,1-Math.exp(-dt*6));camera.lookAt(target);renderer.render(scene,camera)});
