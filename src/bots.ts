@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // The walking lanes are outside the building footprints and inside the sidewalks.
-const lanes=[[-16,-82,-16,82],[16,82,16,-82],[-82,-16,82,-16],[82,16,-82,16]];
+const lanes=[[-16,-82,-16,-16],[-16,16,-16,82],[16,-82,16,-16],[16,16,16,82],[-82,-16,-16,-16],[16,-16,82,-16],[-82,16,-16,16],[16,16,82,16]];
 const road=[[-99,-99],[99,-99],[99,99],[-99,99]];
 export class Bots {
   readonly pedestrians:THREE.InstancedMesh;
@@ -20,10 +20,10 @@ export class Bots {
   update(dt:number,px:number,pz:number,cx:number,cz:number){
     const o=this.transform;
     for(let i=0;i<12;i++){
-      const lane=lanes[i%4];let t=this.pedestrianProgress[i];let fraction=t<=1?t:2-t;
+      const lane=lanes[i%8];let t=this.pedestrianProgress[i];let fraction=t<=1?t:2-t;
       let x=lane[0]+(lane[2]-lane[0])*fraction,z=lane[1]+(lane[3]-lane[1])*fraction;
       const nearPlayer=(x-px)**2+(z-pz)**2<6.25,nearCar=(x-cx)**2+(z-cz)**2<36;
-      if(!nearPlayer&&!nearCar)t=(t+dt*1.55/164)%2;
+      if(!nearPlayer&&!nearCar)t=(t+dt*1.55/66)%2;
       this.pedestrianProgress[i]=t;fraction=t<=1?t:2-t;x=lane[0]+(lane[2]-lane[0])*fraction;z=lane[1]+(lane[3]-lane[1])*fraction;this.x[i]=x;this.z[i]=z;
       o.position.set(x,1.02+Math.sin(t*150)*.035,z);o.rotation.set(0,Math.atan2(lane[2]-lane[0],lane[3]-lane[1])+(t>1?Math.PI:0),Math.sin(t*150)*.04);o.scale.set(1,1,1);o.updateMatrix();this.pedestrians.setMatrixAt(i,o.matrix);
     }
